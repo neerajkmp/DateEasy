@@ -1,0 +1,116 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+apply plugin: "kotlin-android"
+
+// Define Flipper version and Hermes settings here
+// def FLIPPER_VERSION = "0.125.0" // Use the latest stable version of Flipper
+def hermesEnabled = project.hasProperty('hermesEnabled') ? project.hermesEnabled : true
+
+/**
+ * React Native configuration block.
+ */
+
+configurations.all {
+    resolutionStrategy {
+        force 'com.google.android.gms:play-services-location:17.0.0' // Ensure all parts of the app use the same version
+    }
+}
+
+
+
+react {
+    // Uncomment the following and adjust paths if custom configuration is needed
+    // root = file("../")
+    // reactNativeDir = file("../node_modules/react-native")
+    // codegenDir = file("../node_modules/@react-native/codegen")
+    // cliFile = file("../node_modules/react-native/cli.js")
+
+    // List of variants to skip bundling for, like debug variants
+    // debuggableVariants = ["liteDebug", "prodDebug"]
+
+    // For advanced Hermes configurations, uncomment below
+    // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    // hermesFlags = ["-O", "-output-source-map"]
+}
+
+// ProGuard setting for release builds
+def enableProguardInReleaseBuilds = true
+
+// Set JSC flavor if Hermes is disabled
+def jscFlavor = 'org.webkit:android-jsc:+'
+
+android {
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+
+    namespace "com.amorr"
+
+    defaultConfig {
+        applicationId "com.amorr"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        multiDexEnabled true
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        release {
+            if (project.hasProperty('MYAPP_RELEASE_STORE_FILE')) {
+                storeFile file(MYAPP_RELEASE_STORE_FILE)
+                storePassword MYAPP_RELEASE_STORE_PASSWORD
+                keyAlias MYAPP_RELEASE_KEY_ALIAS
+                keyPassword MYAPP_RELEASE_KEY_PASSWORD
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+dependencies {
+    // Core React Native dependencies
+    implementation("com.facebook.react:react-android")
+    implementation project(':react-native-vector-icons')
+
+    // Flipper dependencies for debugging
+    // implementation "com.facebook.flipper:flipper:${FLIPPER_VERSION}"
+    // implementation "com.facebook.flipper:flipper-network-plugin:${FLIPPER_VERSION}"
+    implementation "com.facebook.soloader:soloader:0.10.1"
+    implementation ("com.google.android.gms:play-services-location:17.0.0")
+    // debugImplementation 'com.facebook.flipper:flipper:0.202.9'
+    // debugImplementation 'com.facebook.soloader:soloader:0.10.5'
+    // debugImplementation 'com.facebook.flipper:flipper-network-plugin:0.202.9'
+    // debugImplementation 'com.facebook.flipper:flipper-fresco-plugin:0.202.9'
+
+
+    // Use Hermes if enabled, else use JSC flavor
+    if (hermesEnabled.toBoolean()) {
+        implementation("com.facebook.react:hermes-android")
+    } else {
+        implementation jscFlavor
+    }
+}
+
+// Apply native modules and font configuration for vector icons
+apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
+applyNativeModulesAppBuildGradle(project)
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
